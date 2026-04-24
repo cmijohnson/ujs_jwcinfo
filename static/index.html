@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>江大教务 RSS 订阅中心</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#f5f7fa;--card:#fff;--primary:#1a73e8;--primary-light:#e8f0fe;--text:#202124;--text2:#5f6368;--border:#dadce0;--radius:12px;--shadow:0 1px 3px rgba(0,0,0,.08)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+.header{background:linear-gradient(135deg,#1a73e8 0%,#0d47a1 100%);color:#fff;padding:48px 24px 40px;text-align:center}
+.header h1{font-size:28px;font-weight:700;margin-bottom:8px}
+.header p{opacity:.85;font-size:15px;max-width:600px;margin:0 auto 24px}
+.badge{display:inline-block;background:rgba(255,255,255,.2);border-radius:20px;padding:6px 16px;font-size:13px;backdrop-filter:blur(4px)}
+.combined-bar{max-width:1100px;margin:-28px auto 0;padding:0 20px;position:relative;z-index:1}
+.combined-card{background:var(--card);border-radius:var(--radius);box-shadow:0 4px 16px rgba(0,0,0,.1);padding:24px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.combined-card .info{display:flex;align-items:center;gap:12px}
+.combined-card .icon{font-size:28px}
+.combined-card h2{font-size:18px;font-weight:600}
+.combined-card p{font-size:13px;color:var(--text2)}
+.combined-card .actions{display:flex;gap:8px}
+.container{max-width:1100px;margin:32px auto;padding:0 20px 60px}
+.section-group{margin-bottom:32px}
+.group-title{font-size:17px;font-weight:600;color:var(--text2);margin-bottom:12px;padding-left:4px;display:flex;align-items:center;gap:8px}
+.group-title::before{content:'';width:4px;height:18px;background:var(--primary);border-radius:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.feed-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 20px;display:flex;align-items:center;gap:14px;transition:box-shadow .2s,transform .15s;border:1px solid transparent}
+.feed-card:hover{box-shadow:0 4px 12px rgba(0,0,0,.12);transform:translateY(-1px);border-color:var(--primary)}
+.feed-card .feed-icon{font-size:22px;flex-shrink:0;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:var(--primary-light);border-radius:10px}
+.feed-card .feed-info{flex:1;min-width:0}
+.feed-card .feed-name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed-card .feed-meta{font-size:12px;color:var(--text2);margin-top:2px}
+.feed-card .feed-url{font-size:11px;color:var(--primary);font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.feed-card .btn-group{display:flex;gap:6px;flex-shrink:0}
+.btn{display:inline-flex;align-items:center;gap:4px;padding:7px 14px;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;text-decoration:none;white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:#1557b0}
+.btn-outline{background:transparent;color:var(--primary);border:1.5px solid var(--primary)}
+.btn-outline:hover{background:var(--primary-light)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#323232;color:#fff;padding:10px 24px;border-radius:8px;font-size:14px;opacity:0;transition:all .3s;z-index:999;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.refresh-bar{text-align:center;padding:16px;font-size:13px;color:var(--text2)}
+.refresh-bar span{cursor:pointer;color:var(--primary)}
+.refresh-bar span:hover{text-decoration:underline}
+@media(max-width:640px){
+  .header h1{font-size:22px}
+  .combined-card{flex-direction:column;text-align:center}
+  .grid{grid-template-columns:1fr}
+  .feed-card{flex-direction:column;text-align:center}
+  .feed-card .feed-url{display:none}
+  .btn-group{justify-content:center}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>&#128214; 江大教务 RSS 订阅中心</h1>
+  <p>江苏大学教务处 (jwc.ujs.edu.cn) 全栏目 RSS 订阅，实时获取教务通知</p>
+  <div class="badge" id="status">加载中...</div>
+</div>
+
+<div class="combined-bar">
+  <div class="combined-card">
+    <div class="info">
+      <div class="icon">&#128218;</div>
+      <div>
+        <h2>合订版 — 全部栏目聚合</h2>
+        <p>一个订阅源获取全部 25 个栏目的更新，标题自动标注来源栏目</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="copyUrl('all.xml')">复制订阅链接</button>
+      <a class="btn btn-outline" href="all.xml" target="_blank">预览 XML</a>
+    </div>
+  </div>
+</div>
+
+<div class="container" id="feed-list"></div>
+
+<div class="refresh-bar">每隔 10 分钟自动更新 · <span onclick="location.reload()">手动刷新</span></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BASE = location.origin;
+const groups = [
+  { name: "首页", icon: "&#127968;", feeds: [
+    { file: "最新动态.xml", name: "最新动态", items: 5 },
+    { file: "通知公告.xml", name: "通知公告", items: 15 },
+  ]},
+  { name: "教学运行", icon: "&#128218;", feeds: [
+    { file: "教学进程.xml", name: "教学进程", items: 15 },
+    { file: "学生选课.xml", name: "学生选课", items: 15 },
+    { file: "课表.xml", name: "课表", items: 15 },
+    { file: "课程考试.xml", name: "课程考试", items: 15 },
+    { file: "等级考试.xml", name: "等级考试", items: 15 },
+  ]},
+  { name: "教研教改", icon: "&#127891;", feeds: [
+    { file: "教学研究与改革.xml", name: "教学研究与改革", items: 15 },
+    { file: "专业建设.xml", name: "专业建设", items: 15 },
+    { file: "课程与教材建设.xml", name: "课程与教材建设", items: 15 },
+    { file: "微专业.xml", name: "微专业", items: 15 },
+  ]},
+  { name: "学籍管理", icon: "&#128196;", feeds: [
+    { file: "学籍.xml", name: "学籍", items: 15 },
+    { file: "国际教育.xml", name: "国际教育", items: 10 },
+  ]},
+  { name: "实践教学", icon: "&#128300;", feeds: [
+    { file: "毕业设计_论文.xml", name: "毕业设计（论文）", items: 15 },
+    { file: "实验教学.xml", name: "实验教学", items: 15 },
+    { file: "大学生创新创业训练计划.xml", name: "大创训练计划", items: 8 },
+    { file: "实习实训.xml", name: "实习实训", items: 15 },
+  ]},
+  { name: "双创教育", icon: "&#128161;", feeds: [
+    { file: "创新创业教育.xml", name: "创新创业教育", items: 15 },
+    { file: "学科竞赛.xml", name: "学科竞赛", items: 15 },
+  ]},
+  { name: "质量保障", icon: "&#9989;", feeds: [
+    { file: "教学质量.xml", name: "教学质量", items: 15 },
+  ]},
+  { name: "常用/服务", icon: "&#128736;", feeds: [
+    { file: "常用下载.xml", name: "常用下载", items: 15 },
+    { file: "学生服务.xml", name: "学生服务", items: 9 },
+    { file: "常见问题.xml", name: "常见问题", items: 6 },
+    { file: "信息公开.xml", name: "信息公开", items: 5 },
+    { file: "校历与作息时间.xml", name: "校历与作息时间", items: 8 },
+  ]},
+];
+
+function render() {
+  const container = document.getElementById("feed-list");
+  container.innerHTML = groups.map(g => `
+    <div class="section-group">
+      <div class="group-title">${g.icon} ${g.name}</div>
+      <div class="grid">
+        ${g.feeds.map(f => `
+          <div class="feed-card">
+            <div class="feed-icon">&#128227;</div>
+            <div class="feed-info">
+              <div class="feed-name">${f.name}</div>
+              <div class="feed-meta">约 ${f.items} 条通知</div>
+              <div class="feed-url">${BASE}/${f.file}</div>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-primary btn-sm" onclick="copyUrl('${f.file}')">复制</button>
+              <a class="btn btn-outline btn-sm" href="${f.file}" target="_blank">预览</a>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `).join("");
+}
+
+function copyUrl(file) {
+  const url = `${BASE}/${file}`;
+  navigator.clipboard.writeText(url).then(() => showToast("已复制订阅链接")).catch(() => {
+    const ta = document.createElement("textarea");
+    ta.value = url; document.body.appendChild(ta);
+    ta.select(); document.execCommand("copy");
+    document.body.removeChild(ta);
+    showToast("已复制订阅链接");
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2000);
+}
+
+function checkStatus() {
+  fetch("all.xml", { method: "HEAD" })
+    .then(r => {
+      const h = r.headers.get("Last-Modified");
+      document.getElementById("status").textContent = h
+        ? `最后更新: ${new Date(h).toLocaleString("zh-CN")}`
+        : "服务运行中";
+    })
+    .catch(() => {
+      document.getElementById("status").textContent = "等待首次抓取...";
+    });
+}
+
+render();
+checkStatus();
+</script>
+</body>
+</html>
